@@ -374,8 +374,17 @@ Values are mean AUCs (0.50 = chance); for housekeeping genes, the mean of 500 ge
 - **Across platforms**, the cytokine-response genes outperformed all 500 housekeeping gene sets in both directions, before and after batch correction (P = 0.002, the smallest possible with 500 sets). A second classifier, based on the nearest average disease profile, gave the same conclusion.
 - **Within the atlas**, housekeeping genes also classify disease well, although slightly less well than the cytokine-response genes (P = 0.002). Within-atlas accuracy alone therefore does not separate disease biology from technical effects.
 - **Healthy controls:** before correction, both gene sets identified the sequencing batch of a healthy control (P = 0.005). After correction, neither did better than chance (P = 0.43 and 0.49). With 25 controls (5 per batch), a small remaining batch effect cannot be excluded, and healthy controls cannot reveal technical differences between diseases processed within the same batch.
-- **Why housekeeping genes still classify disease after correction:** the correction shifts all samples of a batch equally and leaves differences between diseases unchanged. Housekeeping genes are expressed in all cell types but not at the same level, so differences in cell-type composition still affect them, as can disease activity and sample quality or processing.
 - **Performance varies by disease** and is lowest, in places close to chance, for the cutaneous lupus subtypes SCLE and DLE; see `results/cross_platform_per_disease.tsv`. (AD, atopic dermatitis; PP, plaque psoriasis; HS, hidradenitis suppurativa; LP, lichen planus; PRP, pityriasis rubra pilaris; ROS, rosacea; SSc, systemic sclerosis; DLE/SCLE/ACLE, discoid/subacute/acute cutaneous lupus; DM, dermatomyositis.)
+
+### Why is within-atlas accuracy still high after batch correction?
+
+After correction, the AUC within the atlas is still 0.94 for the cytokine-response genes and 0.91 for housekeeping genes. This is expected, for three reasons:
+
+1. **The correction removes batch differences, not disease differences.** It subtracts, for each gene, the batch shift seen in healthy controls. Differences between diseases in the same batch are unchanged, and differences between batches that are not seen in controls remain.
+2. **Skin diseases differ across much of the transcriptome.** Inflammation, cell-type composition and tissue structure affect many genes, including housekeeping genes, whose levels vary between cell types. Combining 89 genes with small differences can be enough to separate diseases. Measured cell-type composition explains only part of this: adjusting for it lowered the housekeeping AUC within the atlas from 0.91 to 0.89.
+3. **Training and test samples come from the same study.** Samples of a disease can also share technical features, such as sample quality or processing, that healthy controls cannot reveal. These can raise the AUC of any gene set.
+
+Within-atlas accuracy therefore cannot show which genes carry signal specific to the disease. The cross-platform test is more informative, because technical features of one study are unlikely to be shared by the other: the housekeeping AUC fell to 0.63–0.65, whereas the cytokine-response genes kept 0.79–0.83.
 
 ### Random genes
 
