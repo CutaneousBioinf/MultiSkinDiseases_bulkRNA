@@ -6,7 +6,7 @@ A machine learning pipeline for multi-class disease classification using keratin
 
 ## Overview
 
-This repository implements a Naïve Bayes classifier trained on cytokine-response gene signatures to discriminate between skin diseases. The approach uses gene expression profiles from primary human keratinocytes stimulated with various inflammatory cytokines to build a multi-class disease predictor with unbiased performance assessment via leave-one-out cross-validation.
+This repository implements a Naïve Bayes classifier trained on cytokine-response gene signatures to discriminate between skin diseases. The approach uses gene expression profiles from primary human keratinocytes stimulated with various inflammatory cytokines to build a multi-class disease predictor with performance assessed by leave-one-out cross-validation within the dataset.
 
 
 ## Data & Methods (data needs to processed according to the steps below)
@@ -17,7 +17,7 @@ e.g. use up-regulated genes from cytokine induced keratinocytes
 1. **Differential expression analysis:** DESeq2 to compute summary statistics
 2. **Selection criteria:** log2 fold-change ≥ 1
 3. **Feature selection:** Top 15 genes per cytokine, ranked by adjusted p-value
-4. **Combined signature:** ~150 genes total across all cytokines
+4. **Combined signature:** 89 unique genes (up to 15 per cytokine, with overlap between cytokines). The gene list is not distributed in this repository.
 
 
 ### Naïve Bayes Classifier
@@ -42,7 +42,7 @@ e.g. use up-regulated genes from cytokine induced keratinocytes
 - Retrain classifier on remaining n-1 samples
 - Predict held-out sample's disease probability
 - Repeat for all n samples
-- Provides unbiased estimate of generalization performance
+- Estimates performance within this dataset; see "Cross-platform testing" for performance on a second platform
 
 ### Sample Filtering
 
@@ -50,6 +50,22 @@ e.g. use up-regulated genes from cytokine induced keratinocytes
 - Rationale: Ensures adequate training data and prevents overfitting
 
 
+
+## Repository contents
+
+| File | Purpose |
+|---|---|
+| `Classifier.R` | Naïve Bayes leave-one-out function |
+| `run_classifier.R` | Runs the classifier on the skin atlas |
+| `cross_platform_transfer.R` | Trains on one platform, tests on another, compares with housekeeping genes |
+| `results/` | Summary results of the cross-platform, housekeeping-gene and cell-composition analyses |
+| `example/` | Synthetic data and a test script (run from inside `example/`) |
+
+### Preprocessing and batch correction
+
+**Classifier input.** Gene counts are available from GEO (GSE330075). Scalp and mucosal samples were excluded, and groups with at least 5 samples were kept (665 samples, 24 groups including healthy controls). Counts were TMM-normalised (edgeR) and voom-transformed (limma), and each gene was inverse-normal transformed across samples. No separate batch correction was applied for the classifier; sequencing batch and sex were covariates in the differential expression analyses.
+
+**Batch correction with healthy controls** (used only where stated under "Cross-platform testing"). For each gene, the shift of each sequencing batch was estimated from its healthy controls (5 per batch) relative to the average of all batches' controls, on the voom log2 scale. This shift was subtracted from all samples in that batch.
 
 ## Usage
 
@@ -338,11 +354,63 @@ posterior = exp(log_posterior) / sum(exp(log_posterior))
 
 This approach maintains numerical precision even with small probabilities across many genes and diseases.
 
+## Cross-platform testing
+
+In the RNA-seq atlas, each disease was sequenced in a single batch, so batch and disease effects cannot be fully separated within it. In addition to the analyses in the paper, we therefore trained the classifier on one platform and tested it on the other, for the 11 diseases present in both the RNA-seq atlas (n = 348) and a separate microarray compendium (n = 326). We compared the 89 cytokine-response genes with housekeeping gene sets of the same size.
+
+| Question | Train → test | Batch correction | Cytokine-response genes | Housekeeping genes |
+|---|---|---|---:|---:|
+| **Which disease does a sample have?** (11 diseases) | Atlas → atlas | Before | 0.94 | 0.93 |
+|  |  | After | 0.94 | 0.91 |
+|  | Atlas → microarray | Before | **0.80** | 0.60 |
+|  |  | After | **0.79** | 0.63 |
+|  | Microarray → atlas | Before | **0.82** | 0.66 |
+|  |  | After | **0.83** | 0.65 |
+| **Which batch did a healthy control come from?** (0.50 = no batch effect detected) | Atlas → atlas | Before | 0.76 | 0.86 |
+|  |  | After | 0.51 | 0.51 |
+
+Values are mean AUCs (0.50 = chance); for housekeeping genes, the mean of 500 gene sets.
+
+- **Across platforms**, the cytokine-response genes outperformed all 500 housekeeping gene sets in both directions, before and after batch correction (P = 0.002, the smallest possible with 500 sets). A second classifier, based on the nearest average disease profile, gave the same conclusion.
+- **Within the atlas**, housekeeping genes also classify disease well, although slightly less well than the cytokine-response genes (P = 0.002). Within-atlas accuracy alone therefore does not separate disease biology from technical effects.
+- **Healthy controls:** before correction, both gene sets identified the sequencing batch of a healthy control (P = 0.005). After correction, neither did better than chance (P = 0.43 and 0.49). With 25 controls (5 per batch), a small remaining batch effect cannot be excluded, and healthy controls cannot reveal technical differences between diseases processed within the same batch.
+- **Why housekeeping genes still classify disease after correction:** the correction shifts all samples of a batch equally and leaves differences between diseases unchanged. Housekeeping genes are expressed in all cell types but not at the same level, so differences in cell-type composition still affect them, as can disease activity and sample quality or processing.
+- **Performance varies by disease** and is lowest, in places close to chance, for the cutaneous lupus subtypes SCLE and DLE; see `results/cross_platform_per_disease.tsv`. (AD, atopic dermatitis; PP, plaque psoriasis; HS, hidradenitis suppurativa; LP, lichen planus; PRP, pityriasis rubra pilaris; ROS, rosacea; SSc, systemic sclerosis; DLE/SCLE/ACLE, discoid/subacute/acute cutaneous lupus; DM, dermatomyositis.)
+
+### Random genes
+
+Randomly chosen genes are not a neutral comparison in this setting. Skin diseases differ in a large part of the transcriptome, including through tissue-level changes in cell-type composition, so most random gene sets contain many genes that differ between diseases. Housekeeping genes are a better, though still imperfect, reference.
+
+We also tested 500 random gene sets of the same size, matched for expression level. Within the atlas, they classified disease as well as the cytokine-response genes (AUC 0.94 before and 0.93 after batch correction; P = 0.21 and 0.23 for the difference). Across platforms, the cytokine-response genes outperformed all 500 random sets (P = 0.002): 0.80 vs 0.62 before and 0.79 vs 0.65 after correction (atlas → microarray), and 0.82 vs 0.71 and 0.83 vs 0.71 (microarray → atlas).
+
+### Adjusting for cell-type composition
+
+We adjusted both platforms for marker scores of 13 skin and immune cell types and repeated the test (atlas batch-corrected).
+
+| Train → test | Cytokine-response genes: before → after | Housekeeping genes: before → after |
+|---|---:|---:|
+| Atlas → microarray | 0.79 → 0.75 | 0.63 → 0.58 |
+| Microarray → atlas | 0.83 → 0.80 | 0.65 → 0.58 |
+
+Part of the housekeeping signal reflects cell-type composition; random gene sets behaved similarly (0.65 → 0.58 and 0.71 → 0.62). The cytokine-response signal is not explained by the measured composition alone. Marker scores only approximate true cell composition.
+
+### Method
+
+- **AUC:** each disease was compared with all others (one-vs-rest), as in the paper, and averaged over the 11 diseases (0.50 = chance).
+- **Classifier:** Gaussian naïve Bayes with inverse-normal transformed expression, as used for the paper's classifier. Atlas → atlas is leave-one-out. Controls were not used as a class. The control-batch question used the nearest batch profile: in each batch one control was tested, two estimated its correction, one formed the batch profile and one corrected that profile, rotating over all controls (200 repeats).
+- **Batch correction** used the healthy controls and was applied to the atlas only (see "Preprocessing and batch correction").
+- **Housekeeping genes** were drawn from more than 800 genes present in two published lists (Eisenberg & Levanon 2013; HRT Atlas, Hounkpe et al. 2021).
+- **Cell-type adjustment** was estimated within disease groups, so that differences between diseases were not used to fit it.
+- **Code:** `cross_platform_transfer.R`.
+
+**Intended use.** The model parameters reported here were learned from research datasets and have not yet been validated for clinical use.
+
 ## Requirements
 
 - R ≥ 4.0
 - tidyverse
 - pROC (for ROC curve visualization)
+- limma and edgeR (for preprocessing)
 
 ### Installation
 
@@ -350,11 +418,11 @@ This approach maintains numerical precision even with small probabilities across
 install.packages(c("tidyverse", "pROC"))
 ```
 
-If performing differential expression analysis to derive signatures:
+For preprocessing, batch correction and signature derivation:
 ```r
 if (!require("BiocManager", quietly = TRUE))
   install.packages("BiocManager")
-BiocManager::install("limma")
+BiocManager::install(c("limma", "edgeR", "DESeq2"))
 ```
 
 
