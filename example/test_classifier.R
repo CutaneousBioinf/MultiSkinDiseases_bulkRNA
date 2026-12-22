@@ -7,7 +7,7 @@
 load("test_data.RData")
 
 # Source classifier
-source("Classifier.R")
+source("../Classifier.R")
 
 # Load libraries
 library(tidyverse)

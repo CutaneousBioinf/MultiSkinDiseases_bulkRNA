@@ -1,0 +1,7 @@
+batch_correction	gene_set	AUC	chance_mean	chance_low	chance_high	p
+before	cytokine_response	0.758	0.498	0.395	0.600	0.005
+before	random	0.824	0.501	0.409	0.604	0.005
+before	housekeeping	0.862	0.502	0.412	0.603	0.005
+after	cytokine_response	0.507	0.501	0.435	0.562	0.433
+after	random	0.505	0.501	0.444	0.567	0.478
+after	housekeeping	0.505	0.501	0.447	0.566	0.488

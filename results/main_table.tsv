@@ -1,0 +1,7 @@
+train_test	batch_correction	cytokine_response	random_mean	housekeeping_mean	p_vs_random	p_vs_housekeeping
+Atlas to atlas	before	0.943	0.94	0.928	0.214	0.002
+Atlas to atlas	after	0.936	0.932	0.914	0.23	0.002
+Atlas to microarray	before	0.795	0.616	0.596	0.002	0.002
+Atlas to microarray	after	0.786	0.647	0.626	0.002	0.002
+Microarray to atlas	before	0.818	0.71	0.658	0.002	0.002
+Microarray to atlas	after	0.831	0.709	0.652	0.002	0.002
