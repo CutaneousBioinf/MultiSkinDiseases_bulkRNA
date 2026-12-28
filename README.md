@@ -16,8 +16,8 @@ e.g. use up-regulated genes from cytokine induced keratinocytes
 
 1. **Differential expression analysis:** DESeq2 to compute summary statistics
 2. **Selection criteria:** log2 fold-change ≥ 1
-3. **Feature selection:** Top 15 genes per cytokine, ranked by adjusted p-value
-4. **Combined signature:** 89 unique genes (up to 15 per cytokine, with overlap between cytokines). The gene list is not distributed in this repository.
+3. **Feature selection:** Top gene signatures induced by cytokines
+
 
 
 ### Naïve Bayes Classifier
@@ -63,7 +63,7 @@ e.g. use up-regulated genes from cytokine induced keratinocytes
 
 ### Preprocessing and batch correction
 
-**Classifier input.** Gene counts are available from GEO (GSE330075). Scalp and mucosal samples were excluded, and groups with at least 5 samples were kept (665 samples, 24 groups including healthy controls). Counts were TMM-normalised (edgeR) and voom-transformed (limma), and each gene was inverse-normal transformed across samples. No separate batch correction was applied for the classifier; sequencing batch and sex were covariates in the differential expression analyses.
+**Classifier input.** Gene count matrix, and groups with at least 5 samples were kept. Counts were TMM-normalised (edgeR) and voom-transformed (limma), and each gene was inverse-normal transformed across samples. No separate batch correction was applied for the classifier; sequencing batch and sex were covariates in the differential expression analyses.
 
 **Batch correction with healthy controls** (used only where stated under "Cross-platform testing"). For each gene, the shift of each sequencing batch was estimated from its healthy controls (5 per batch) relative to the average of all batches' controls, on the voom log2 scale. This shift was subtracted from all samples in that batch.
 
