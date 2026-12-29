@@ -47,9 +47,16 @@ e.g. use up-regulated genes from cytokine induced keratinocytes
 ### Sample Filtering
 
 - Only diseases with ≥5 samples included in analysis
-- Rationale: Ensures adequate training data and prevents overfitting
+- Rationale: Avoids estimating gene means and variances from very few samples
 
 
+
+## Use in the paper
+
+- **Data:** gene counts are available from GEO ([GSE330075](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE330075)). Scalp and mucosal samples were excluded, leaving 665 samples in 24 groups, including healthy controls.
+- **Genes:** 89 unique genes (top 15 per cytokine, with overlap), selected only from the keratinocyte stimulation experiments and not from the patient samples. The gene list is not distributed in this repository.
+- **Performance (leave-one-out, within the atlas):** mean one-vs-rest AUC 0.94 (95% bootstrap interval 0.93–0.95). The top-ranked group was correct for 61% of samples (51% when averaged over groups; about 4% expected by chance).
+- **Checks:** with shuffled disease labels the mean AUC was 0.48 (50 repeats). Learning the inverse-normal transformation from the training samples only did not change the mean AUC (0.94).
 
 ## Repository contents
 
@@ -349,6 +356,7 @@ All posterior probability calculations are performed in log space to prevent num
 
 ```
 log(posterior) = log(likelihood) + log(prior)
+log_posterior = log_posterior - max(log_posterior)
 posterior = exp(log_posterior) / sum(exp(log_posterior))
 ```
 
@@ -382,7 +390,7 @@ After correction, the AUC within the atlas is still 0.94 for the cytokine-respon
 
 1. **The correction removes batch differences, not disease differences.** It subtracts, for each gene, the batch shift seen in healthy controls. Differences between diseases in the same batch are unchanged, and differences between batches that are not seen in controls remain.
 2. **Skin diseases differ across much of the transcriptome.** Inflammation, cell-type composition and tissue structure affect many genes, including housekeeping genes, whose levels vary between cell types. Combining 89 genes with small differences can be enough to separate diseases. Measured cell-type composition explains only part of this: adjusting for it lowered the housekeeping AUC within the atlas from 0.91 to 0.89.
-3. **Training and test samples come from the same study.** Samples of a disease can also share technical features, such as sample quality or processing, that healthy controls cannot reveal. These can raise the AUC of any gene set.
+3. **Training and test samples come from the same study.** Samples of a disease can also share technical features, such as sample quality or processing, that healthy controls cannot reveal. Within a sequencing batch, samples of the same disease also tended to have consecutive library numbers, so processing order and disease cannot be fully separated. These can raise the AUC of any gene set.
 
 Within-atlas accuracy therefore cannot show which genes carry signal specific to the disease. The cross-platform test is more informative, because technical features of one study are unlikely to be shared by the other: the housekeeping AUC fell to 0.63–0.65, whereas the cytokine-response genes kept 0.79–0.83.
 
@@ -436,4 +444,4 @@ BiocManager::install(c("limma", "edgeR", "DESeq2"))
 
 
 ### Disclaimer
-While we conducted vigorous normalization, leave one out cross validation, on the data preparation and processing, etc, we acknowledge there can be bias caused by confounding factors including batch effect, biopsy sampling, and the nature of bulk RNA-seq. 
+While we applied normalization and leave-one-out cross-validation, we acknowledge there can be bias caused by confounding factors including batch effect, biopsy sampling, and the nature of bulk RNA-seq. 
