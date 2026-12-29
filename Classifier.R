@@ -57,7 +57,9 @@ MA.classification.loo <- function(tempinput.pheno, tempinput.exp, tempinput.gene
     colnames(class.pp) <- tempclass
     
     ### log(p1 + p2) = log(1 + p1/p2) + log(p2) = log(p2/p2 + p1/p2) + log(p2) = log(p2+p1) – log(p2) + log(p2)
-    class.pp[1,] <- exp(class.LogPL[1,])/sum(exp(class.LogPL[1,]))
+    ### subtract the maximum first so that exp() cannot underflow to 0 for every class
+    temp.LogPL <- class.LogPL[1,] - max(class.LogPL[1,])
+    class.pp[1,] <- exp(temp.LogPL)/sum(exp(temp.LogPL))
     
     ##################################
     NB.result[s,] <- class.pp[1,]
