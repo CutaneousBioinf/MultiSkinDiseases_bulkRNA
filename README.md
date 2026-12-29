@@ -56,7 +56,7 @@ e.g. use up-regulated genes from cytokine induced keratinocytes
 - **Data:** gene counts are available from GEO ([GSE330075](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE330075)). Scalp and mucosal samples were excluded, leaving 665 samples in 24 groups, including healthy controls.
 - **Genes:** 89 unique genes (top 15 per cytokine, with overlap), selected only from the keratinocyte stimulation experiments and not from the patient samples. The gene list is not distributed in this repository.
 - **Performance (leave-one-out, within the atlas):** mean one-vs-rest AUC 0.94 (95% bootstrap interval 0.93–0.95). The top-ranked group was correct for 61% of samples (51% when averaged over groups; about 4% expected by chance).
-- **Checks:** with shuffled disease labels the mean AUC was 0.48 (50 repeats). Learning the inverse-normal transformation from the training samples only did not change the mean AUC (0.94).
+- **Checks:** with shuffled disease labels the mean AUC was 0.48 (50 repeats), and with all expression values replaced by random numbers it was 0.46 (100 repeats). Learning the inverse-normal transformation from the training samples only did not change the mean AUC (0.94).
 
 ## Repository contents
 
@@ -366,39 +366,39 @@ This approach maintains numerical precision even with small probabilities across
 
 In the RNA-seq atlas, each disease was sequenced in a single batch, so batch and disease effects cannot be fully separated within it. In addition to the analyses in the paper, we therefore trained the classifier on one platform and tested it on the other, for the 11 diseases present in both the RNA-seq atlas (n = 348) and a separate microarray compendium (n = 326). We compared the 89 cytokine-response genes with housekeeping gene sets of the same size.
 
-| Question | Train → test | Batch correction | Cytokine-response genes | Housekeeping genes |
-|---|---|---|---:|---:|
-| **Which disease does a sample have?** (11 diseases) | Atlas → atlas | Before | 0.94 | 0.93 |
-|  |  | After | 0.94 | 0.91 |
-|  | Atlas → microarray | Before | **0.80** | 0.60 |
-|  |  | After | **0.79** | 0.63 |
-|  | Microarray → atlas | Before | **0.82** | 0.66 |
-|  |  | After | **0.83** | 0.65 |
-| **Which batch did a healthy control come from?** (0.50 = no batch effect detected) | Atlas → atlas | Before | 0.76 | 0.86 |
-|  |  | After | 0.51 | 0.51 |
+| Question | Train → test | Batch correction | Cytokine-response genes | Housekeeping genes | Random numbers |
+|---|---|---|---:|---:|---:|
+| **Which disease does a sample have?** (11 diseases) | Atlas → microarray | Before | **0.80** | 0.60 | 0.50 |
+|  |  | After | **0.79** | 0.63 | 0.50 |
+|  | Microarray → atlas | Before | **0.82** | 0.66 | 0.50 |
+|  |  | After | **0.83** | 0.65 | 0.50 |
+|  | Atlas → atlas | Before | 0.94 | 0.93 | 0.47 |
+|  |  | After (not interpretable, see below) | 0.94 | 0.91 | **0.89** |
+| **Which batch did a healthy control come from?** (0.50 = no batch effect detected) | Atlas → atlas | Before | 0.76 | 0.86 | – |
+|  |  | After | 0.51 | 0.51 | – |
 
-Values are mean AUCs (0.50 = chance); for housekeeping genes, the mean of 500 gene sets.
+Values are mean AUCs (0.50 = chance); for housekeeping genes, the mean of 500 gene sets. **Random numbers:** every expression value was replaced by a random number, keeping the real diagnoses and batches, and the whole analysis was repeated 100 times; 0.50 is expected if the analysis itself creates no signal. This test is a negative control. It is separate from the synthetic example in `example/`, which only shows that the code runs. No random or synthetic values were used in any reported result for real data.
 
 - **Across platforms**, the cytokine-response genes outperformed all 500 housekeeping gene sets in both directions, before and after batch correction (P = 0.002, the smallest possible with 500 sets). A second classifier, based on the nearest average disease profile, gave the same conclusion.
 - **Within the atlas**, housekeeping genes also classify disease well, although slightly less well than the cytokine-response genes (P = 0.002). Within-atlas accuracy alone therefore does not separate disease biology from technical effects.
-- **Healthy controls:** before correction, both gene sets identified the sequencing batch of a healthy control (P = 0.005). After correction, neither did better than chance (P = 0.43 and 0.49). With 25 controls (5 per batch), a small remaining batch effect cannot be excluded, and healthy controls cannot reveal technical differences between diseases processed within the same batch.
+- **Healthy controls:** before correction, both gene sets identified the sequencing batch of a healthy control (P = 0.005). After correction, neither did better than chance (P = 0.43 and 0.49). In this test each control was corrected with an estimate made from other controls, separately from the profile it was compared with. It therefore checks that the average batch shift is removed, not that the fully corrected dataset is free of batch information. With 25 controls (5 per batch), a small remaining batch effect cannot be excluded, and healthy controls cannot reveal technical differences between diseases processed within the same batch.
 - **Performance varies by disease** and is lowest, in places close to chance, for the cutaneous lupus subtypes SCLE and DLE; see `results/cross_platform_per_disease.tsv`. (AD, atopic dermatitis; PP, plaque psoriasis; HS, hidradenitis suppurativa; LP, lichen planus; PRP, pityriasis rubra pilaris; ROS, rosacea; SSc, systemic sclerosis; DLE/SCLE/ACLE, discoid/subacute/acute cutaneous lupus; DM, dermatomyositis.)
 
-### Why is within-atlas accuracy still high after batch correction?
+### Why within-atlas accuracy after batch correction should not be interpreted
 
-After correction, the AUC within the atlas is still 0.94 for the cytokine-response genes and 0.91 for housekeeping genes. This is expected, for three reasons:
+With random numbers in place of expression, the within-atlas AUC was 0.47 without batch correction but 0.89 with it (0.78 when whole expression profiles were shuffled between samples instead). The correction itself therefore creates apparent accuracy within the atlas. Each batch's shift is estimated from only 5 healthy controls, and the same estimate, including its random error, is subtracted from every sample in the batch. This leaves a shared mark on the batch, and because each disease was sequenced in one batch, that mark helps to predict disease. **The within-atlas AUCs after correction (0.94 and 0.91) are not evidence of disease biology.**
 
-1. **The correction removes batch differences, not disease differences.** It subtracts, for each gene, the batch shift seen in healthy controls. Differences between diseases in the same batch are unchanged, and differences between batches that are not seen in controls remain.
-2. **Skin diseases differ across much of the transcriptome.** Inflammation, cell-type composition and tissue structure affect many genes, including housekeeping genes, whose levels vary between cell types. Combining 89 genes with small differences can be enough to separate diseases. Measured cell-type composition explains only part of this: adjusting for it lowered the housekeeping AUC within the atlas from 0.91 to 0.89.
-3. **Training and test samples come from the same study.** Samples of a disease can also share technical features, such as sample quality or processing, that healthy controls cannot reveal. Within a sequencing batch, samples of the same disease also tended to have consecutive library numbers, so processing order and disease cannot be fully separated. These can raise the AUC of any gene set.
+- **The paper's classifier is not affected,** because it used no batch correction (random numbers: 0.46 for the paper's 24 groups).
+- **The cross-platform results are not affected,** because a mark on the atlas batches carries no information about the microarray samples (random numbers: 0.50 in both directions, before and after correction).
+- **Within-atlas accuracy without correction can still include technical effects.** Knowing only the sequencing batch of a sample gives a mean AUC of 0.83 for the 11 diseases and 0.81 for the 24 groups. Within a batch, samples of the same disease also tended to have consecutive library numbers, so processing order and disease cannot be fully separated.
 
-Within-atlas accuracy therefore cannot show which genes carry signal specific to the disease. The cross-platform test is more informative, because technical features of one study are unlikely to be shared by the other: the housekeeping AUC fell to 0.63–0.65, whereas the cytokine-response genes kept 0.79–0.83.
+The cross-platform test is therefore the main evidence that the cytokine-response genes carry disease signal.
 
 ### Random genes
 
 Randomly chosen genes are not a neutral comparison in this setting. Skin diseases differ in a large part of the transcriptome, including through tissue-level changes in cell-type composition, so most random gene sets contain many genes that differ between diseases. Housekeeping genes are a better, though still imperfect, reference.
 
-We also tested 500 random gene sets of the same size, matched for expression level. Within the atlas, they classified disease as well as the cytokine-response genes (AUC 0.94 before and 0.93 after batch correction; P = 0.21 and 0.23 for the difference). Across platforms, the cytokine-response genes outperformed all 500 random sets (P = 0.002): 0.80 vs 0.62 before and 0.79 vs 0.65 after correction (atlas → microarray), and 0.82 vs 0.71 and 0.83 vs 0.71 (microarray → atlas).
+We also tested 500 random gene sets of the same size, matched for expression level. Within the atlas, they classified disease as well as the cytokine-response genes (AUC 0.94 without batch correction; P = 0.21 for the difference). Across platforms, the cytokine-response genes outperformed all 500 random sets (P = 0.002): 0.80 vs 0.62 before and 0.79 vs 0.65 after correction (atlas → microarray), and 0.82 vs 0.71 and 0.83 vs 0.71 (microarray → atlas).
 
 ### Adjusting for cell-type composition
 
