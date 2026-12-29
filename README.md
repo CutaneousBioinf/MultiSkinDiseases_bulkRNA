@@ -9,6 +9,8 @@ A machine learning pipeline for multi-class disease classification using keratin
 This repository implements a Naïve Bayes classifier trained on cytokine-response gene signatures to discriminate between skin diseases. The approach uses gene expression profiles from primary human keratinocytes stimulated with various inflammatory cytokines to build a multi-class disease predictor with performance assessed by leave-one-out cross-validation within the dataset.
 
 
+**Using your own data:** the scripts are not specific to our dataset. `MA.classification.loo()` works with any normalized expression matrix, any class labels and any gene list, and `cross_platform_test()` works with any two datasets that share genes and class labels.
+
 ## Data & Methods (data needs to processed according to the steps below)
 
 ### Gene Signature Derivation
@@ -50,13 +52,6 @@ e.g. use up-regulated genes from cytokine induced keratinocytes
 - Rationale: Avoids estimating gene means and variances from very few samples
 
 
-
-## Use in the paper
-
-- **Data:** gene counts are available from GEO ([GSE330075](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE330075)). Scalp and mucosal samples were excluded, leaving 665 samples in 24 groups, including healthy controls.
-- **Genes:** 89 unique genes (top 15 per cytokine, with overlap), selected only from the keratinocyte stimulation experiments and not from the patient samples. The gene list is not distributed in this repository.
-- **Performance (leave-one-out, within the atlas):** mean one-vs-rest AUC 0.94 (95% bootstrap interval 0.93–0.95). The top-ranked group was correct for 61% of samples (51% when averaged over groups; about 4% expected by chance).
-- **Checks:** with shuffled disease labels the mean AUC was 0.48 (50 repeats), and with all expression values replaced by random numbers it was 0.46 (100 repeats). Learning the inverse-normal transformation from the training samples only did not change the mean AUC (0.94).
 
 ## Repository contents
 
@@ -361,6 +356,13 @@ posterior = exp(log_posterior) / sum(exp(log_posterior))
 ```
 
 This approach maintains numerical precision even with small probabilities across many genes and diseases.
+
+## Example application: skin disease atlas
+
+The results below come from applying the classifier to our skin disease atlas with cytokine-response genes, which were selected from the keratinocyte stimulation experiments and not from the patient samples.
+
+- **Performance (leave-one-out, within the atlas, 24 groups):** mean one-vs-rest AUC 0.94 (95% bootstrap interval 0.93–0.95). The top-ranked group was correct for 61% of samples (51% when averaged over groups; about 4% expected by chance).
+- **Checks:** with shuffled disease labels the mean AUC was 0.48 (50 repeats), and with all expression values replaced by random numbers it was 0.46 (100 repeats). Learning the inverse-normal transformation from the training samples only did not change the mean AUC (0.94).
 
 ## Cross-platform testing
 
